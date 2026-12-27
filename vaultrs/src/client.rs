@@ -172,8 +172,8 @@ impl VaultClient {
 /// * `token`: VAULT_TOKEN
 /// * verify`: VAULT_SKIP_VERIFY
 ///
-/// The `address` is validated when the settings are built and will throw an
-/// error if the format is invalid.
+/// The URL scheme is validated when the settings are built. Use
+/// [VaultClientSettingsBuilder::try_address] to handle URL parsing errors.
 #[derive(Builder, Clone, Debug)]
 #[builder(build_fn(validate = "Self::validate"))]
 pub struct VaultClientSettings {
@@ -211,11 +211,28 @@ impl VaultClientSettingsBuilder {
     where
         T: AsRef<str>,
     {
-        let url = Url::parse(address.as_ref())
-            .map_err(|_| format!("Invalid URL format: {}", address.as_ref()))
-            .unwrap();
-        self.address = Some(url);
-        self
+        self.try_address(address).expect("Invalid URL format")
+    }
+
+    /// Set the Vault address, returning an error if the URL cannot be parsed.
+    ///
+    /// On error, the previous address is unchanged. As with [Self::address],
+    /// the URL scheme is checked when the settings are built.
+    ///
+    /// ```
+    /// use vaultrs::client::VaultClientSettingsBuilder;
+    ///
+    /// let mut builder = VaultClientSettingsBuilder::default();
+    /// assert!(builder.try_address("invalid_url").is_err());
+    /// let settings = builder.try_address("https://example.com:8200")?.build()?;
+    /// # Ok::<(), Box<dyn std::error::Error>>(())
+    /// ```
+    pub fn try_address<T>(&mut self, address: T) -> Result<&mut Self, url::ParseError>
+    where
+        T: AsRef<str>,
+    {
+        self.address = Some(Url::parse(address.as_ref())?);
+        Ok(self)
     }
 
     /// Set an proxy address for vault.
