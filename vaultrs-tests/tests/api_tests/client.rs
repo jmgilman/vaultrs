@@ -22,6 +22,27 @@ fn build_with_invalid_address_panics() {
 }
 
 #[test]
+fn try_address_preserves_the_previous_address_on_error() {
+    let mut builder = VaultClientSettingsBuilder::default();
+    let address = "https://example.com:8200";
+    builder.try_address(address).unwrap();
+    assert!(builder.try_address("invalid_url").is_err());
+    assert_eq!(
+        builder.build().unwrap().address,
+        Url::parse(address).unwrap()
+    );
+}
+
+#[test]
+fn try_address_keeps_scheme_validation_at_build_time() {
+    assert!(VaultClientSettingsBuilder::default()
+        .try_address("ftp://example.com")
+        .unwrap()
+        .build()
+        .is_err());
+}
+
+#[test]
 fn build_without_address() {
     let expected_address = "https://example.com:1234";
     env::set_var("VAULT_ADDR", expected_address);
