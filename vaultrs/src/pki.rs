@@ -458,7 +458,7 @@ pub mod issuer {
     /// * `pem_bundle`: certificate and private key concatenated in any order
     ///
     /// See [ImportIssuerRequest]
-    #[instrument(skip(client), err)]
+    #[instrument(skip(client, pem_bundle), err)]
     pub async fn import(
         client: &impl Client,
         mount: &str,
